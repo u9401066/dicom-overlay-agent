@@ -102,6 +102,7 @@ def ensure_openclaw_subscription_auth(
         working_directory=working_directory,
         environment=env,
     ):
+        _pin_openai_models_to_openclaw(config_path)
         audit = _auth_audit(
             status="ready",
             reused=True,
@@ -161,6 +162,7 @@ def ensure_openclaw_subscription_auth(
                 migration_diagnostic = "OAuth migration command timed out"
     finally:
         _remove_migration_plugin(config_path, plugin_path)
+        _pin_openai_models_to_openclaw(config_path)
 
     ready = migration_exit == 0 and _auth_profile_is_ready(
         node_executable=node_executable,
@@ -341,6 +343,30 @@ def _looks_like_codex_plugin_path(value: object) -> bool:
 def _is_bundled_migration_plugin(plugin_path: Path) -> bool:
     normalized = plugin_path.resolve().as_posix().lower().rstrip("/")
     return normalized.endswith("/openclaw/dist/extensions/codex")
+
+
+def _pin_openai_models_to_openclaw(config_path: Path) -> None:
+    """Keep every configured OpenAI model on the OpenClaw agent runtime.
+
+    The sign-in import also adds the account's model list. OpenClaw assigns
+    OpenAI entries without a runtime to Codex and then loads the Codex plugin,
+    even when the selected model is already pinned to OpenClaw.
+    """
+    config = _read_json(config_path)
+    agents = config.get("agents")
+    defaults = agents.get("defaults") if isinstance(agents, dict) else None
+    models = defaults.get("models") if isinstance(defaults, dict) else None
+    if not isinstance(models, dict):
+        return
+    changed = False
+    for model_ref, entry in models.items():
+        if not model_ref.startswith("openai/") or not isinstance(entry, dict):
+            continue
+        if entry.get("agentRuntime") != {"id": "openclaw"}:
+            entry["agentRuntime"] = {"id": "openclaw"}
+            changed = True
+    if changed:
+        _write_json_atomic(config_path, config)
 
 
 def _remove_auth_email_metadata(config_path: Path) -> None:

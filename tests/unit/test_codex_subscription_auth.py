@@ -103,6 +103,16 @@ def test_auth_import_uses_plugin_only_for_migration(monkeypatch, tmp_path) -> No
                     }
                 }
             }
+            # The real import also adds the account's models without a runtime.
+            payload["agents"] = {
+                "defaults": {
+                    "models": {
+                        "openai/gpt-6-luna": {"agentRuntime": {"id": "openclaw"}},
+                        "openai/codex-auto-review": {},
+                        "custom/local": {},
+                    }
+                }
+            }
             _write_json(config, payload)
             return SimpleNamespace(returncode=0, stdout="{}", stderr="")
         profile_ready = "auth" in json.loads(config.read_text(encoding="utf-8"))
@@ -154,6 +164,12 @@ def test_auth_import_uses_plugin_only_for_migration(monkeypatch, tmp_path) -> No
     assert "codex" not in final_config["plugins"]["entries"]
     assert final_config["plugins"]["load"]["paths"] == ["C:/app/harness"]
     assert "email" not in final_config["auth"]["profiles"]["openai:codex-import"]
+    openclaw_runtime = {"agentRuntime": {"id": "openclaw"}}
+    assert final_config["agents"]["defaults"]["models"] == {
+        "openai/gpt-6-luna": openclaw_runtime,
+        "openai/codex-auto-review": openclaw_runtime,
+        "custom/local": {},
+    }
     audit_text = audit.read_text(encoding="utf-8")
     assert "never-log-me" not in audit_text
     assert "must-not-leak" not in audit_text
@@ -161,8 +177,18 @@ def test_auth_import_uses_plugin_only_for_migration(monkeypatch, tmp_path) -> No
     assert 'temporary_migration_plugin_config_removed": true' in audit_text
 
     # Unchanged native credentials can reuse OpenClaw's own refreshed profile.
+    # Configs written before this fix must be repaired on that path too.
+    stale_config = json.loads(config.read_text(encoding="utf-8"))
+    stale_models = stale_config["agents"]["defaults"]["models"]
+    stale_models["openai/codex-auto-review"] = {}
+    stale_models["openai/gpt-6-sol"] = {"agentRuntime": {"id": "codex"}}
+    _write_json(config, stale_config)
     second = ensure_openclaw_subscription_auth(**import_args)
     assert second["reused_existing_profile"] is True
+    repaired = json.loads(config.read_text(encoding="utf-8"))
+    repaired_models = repaired["agents"]["defaults"]["models"]
+    assert repaired_models["openai/codex-auto-review"] == openclaw_runtime
+    assert repaired_models["openai/gpt-6-sol"] == openclaw_runtime
     assert sum("migrate" in command for command, _, _ in calls) == 1
 
     # A native rotation must re-import even when `models auth list` still sees
