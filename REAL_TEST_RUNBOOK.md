@@ -69,6 +69,45 @@ for cohort identities and claim boundaries.
    Zenodo record `18523205` is present at the repository root. The archive is
    intentionally gitignored.
 
+## Local GPT-6 Luna test (Codex subscription)
+
+This test uses your ChatGPT/Codex allowance and sends the images to OpenAI. **Use
+only public or properly de-identified images.**
+
+1. Sign in to Codex with ChatGPT, then run `uv sync --locked --all-extras`,
+   `scripts\fetch-node.ps1`, and `scripts\install-openclaw-local.bat`.
+2. Close any running App and Gateway. Create a manifest that contains only a
+   `label` and `image` for each case. Image paths are relative to the manifest.
+   Resize any image that does not fit on the screen, because the test viewer does
+   not resize images.
+3. Start with one or two cases. Do not cover the viewer while the test runs. Choose
+   the correct image type, because the App starts in ECG mode:
+
+   ```powershell
+   uv run python scripts\run-desktop-acceptance.py `
+       --manifest data\eval-datasets\my-cases\manifest.json --limit 2 `
+       --modality CXR --profile-key openai-codex-luna-6
+   ```
+
+4. Check `source.png`, `review.png`, and `result.json` in each `data\exports\`
+   folder. `exported` means only that the files were saved, not that the reading is
+   correct or complete.
+
+This command also saves the selected model in `openclaw\openclaw.json`. To use the
+App normally in chest X-ray mode:
+
+```powershell
+.venv\Scripts\pythonw.exe -m dicom_overlay --config config.yaml --modality CXR
+```
+
+To use less of your allowance, set `openclaw.fast_mode: false` in `config.yaml`
+before either command. Keep `--limit` small.
+
+The imported sign-in is stored in the gitignored `openclaw-home\` folder. If it
+expires, OpenClaw refreshes it. That can make the original Codex sign-in stop
+working. Before using the App after a long break, open Codex first so it can refresh
+its sign-in. If Codex asks you to sign in again, do that before starting the App.
+
 ## Repo-local portable layout
 
 - OpenClaw package: `openclaw/node_modules/openclaw`

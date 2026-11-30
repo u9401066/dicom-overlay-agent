@@ -2,8 +2,9 @@
 
 This record covers a fresh Windows checkout of `65797b6`: installation, package
 updates, packaging, and runs on real public chest X-rays. **It is not evidence of
-clinical accuracy.** No vision model was available, so no run measured how well a
-model reads images.
+clinical accuracy.** The first round had no model that could read images. A second
+round used GPT-6 Luna; see [GPT-6 Luna test](#gpt-6-luna-test-second-round).
+Unless that section says otherwise, the results below are from the first round.
 
 Raw results stay in the gitignored `data/eval/` folder. This file leaves out
 private endpoint addresses, model paths, and the dataset's signed image URLs.
@@ -106,6 +107,73 @@ uv run python scripts\run-eval.py --mock --require-perfect `
 To measure real readings, connect a model that can read images. A llama.cpp server
 must load the model's matching `mmproj` file.
 
+## GPT-6 Luna test (second round)
+
+This round used the ChatGPT/Codex subscription with `gpt-6-luna`, low reasoning,
+and the new `openai-codex-luna-6` profile. The local Codex model list showed image
+support for `gpt-6-luna` and had no `gpt-6.2-luna`. **This small test does not
+measure clinical accuracy.**
+
+| Check | Result |
+| --- | --- |
+| Read a random four-digit number from an image | 2 of 2 correct |
+| Real Gateway, single pass, 20 X-rays | 20 readings, 0 errors, 16.9 s on average |
+| Normal X-rays | 9 read as `normal`; 1 as `info` with review required |
+| **Pneumonia X-rays** | **6 of 10 read as `warning`; 4 read as `normal`** |
+| Missed pneumonia with no review flag | **2 of the 4** (cases 405 and 407) |
+| Schema check | 15 of 20 passed |
+| Desktop App: viewer, capture, reading, export | 2 of 2 exported (72 s and 46 s) |
+
+The reports for missed cases 405, 407, and 408 described increased perihilar or
+peribronchial markings but still rated the image normal. The dataset has image-level
+labels only, so it cannot show whether a finding or box is correct. No radiologist
+reviewed these readings.
+
+### Desktop findings
+
+Both desktop exports were marked incomplete and needed review. The images were
+scaled to fit the screen because the test viewer does not resize them. Both exported
+source images were checked: they showed only the X-ray, with no App panels. Fast
+mode was off for the Gateway runs. The desktop runs used the default
+`fast_mode: true`, which can use more of the subscription allowance.
+
+- **Missing checklist:** both results lacked all 10 required chest X-ray checklist
+  items, so the `pending_multipass_review` marker also remained.
+- **Lower severity after zooming in:** the first pass rated the pneumonia case
+  `warning`; the final result was `info`. One finding was removed because its crop
+  was too limited to assess it. **The App treated "cannot assess" as "not present".**
+  Another crop showed the shoulder instead of the left lung base. The existing
+  safeguard correctly kept that finding, which had been `info` from the start.
+  The final result still required review. This clinical logic was not changed and
+  needs a larger evaluation.
+- **Capture protection:** Windows 10 build 19045 rejected the request to hide App
+  panels from screen capture (`winerror=8`). The panels did not appear in these
+  captures, but they could if they cover the image.
+
+### Codex runtime fix
+
+Importing the sign-in also added the account's OpenAI models without a runtime.
+OpenClaw then loaded the Codex plugin, although the import audit still said
+`codex_agent_runtime_enabled: false`. The readings still used the OpenClaw
+`openai-chatgpt-responses` connection. There was no Codex executable or Codex child
+process.
+
+The App now assigns every configured `openai/*` model to OpenClaw, both after a new
+import and when it reuses a sign-in. The desktop run confirmed the fix: the log had
+no Codex plugin loading or auto-enable messages.
+
+### Image type fix
+
+The App starts in ECG mode, and the desktop test tool could not change it. A chest
+X-ray would have been analyzed as an ECG. Both now accept `--modality`. The App stops
+if the value is not supported instead of falling back to ECG.
+
+### Usage
+
+OpenClaw session records show 52 requests and about 575,000 tokens: 357,000
+uncached input, 206,000 cached input, and 13,000 output. This is not a billing
+record.
+
 ## Package updates
 
 - **Python:** every package in `uv.lock` was updated. The minimum Pillow version is
@@ -160,6 +228,9 @@ After all changes, the CI test command was run locally on Windows with Python 3.
 **1351 passed, 0 failed, 5 skipped.** The skipped tests need private data, the
 opt-in packaged app checks, or the opt-in screen-capture check.
 
+After the second-round changes, the same command gave **1361 passed, 0 failed,
+5 skipped**.
+
 Ruff reported no errors. The three new staging-recovery tests fail with the old
 staging script and pass with the new one.
 
@@ -170,5 +241,6 @@ staging script and pass with the new one.
   test.
 - Running the Gateway deletes `openclaw-home/memory/main.sqlite`. This empty
   database is tracked by Git even though `.gitignore` covers it.
-- No real reading accuracy, real viewer or desktop workflow, or MEETI ECG cases
-  were tested.
+- Clinical accuracy, a real hospital DICOM viewer, the packaged app, and MEETI ECG
+  cases were not tested. The desktop test used the repository's test viewer.
+- The desktop checklist, crop, and capture-protection problems listed above.

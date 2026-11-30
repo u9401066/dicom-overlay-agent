@@ -1,5 +1,12 @@
 # Progress (Updated: 2026-11-30)
 
+## 2026-11-30 — GPT-6 Luna subscription and desktop test
+
+GPT-6 Luna works through the Codex subscription, the Gateway, and the desktop
+App with the test viewer. It missed 4 of 10 pneumonia X-rays, and both desktop
+results were incomplete. Clinical acceptance is still open. Local tests: 1361
+passed, 5 skipped.
+
 ## 2026-11-30 — fresh-checkout hotfixes and package updates
 
 Fixed installation, runtime staging, packaging paths, the mock check, and the

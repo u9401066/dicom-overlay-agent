@@ -13,6 +13,9 @@
 
 ### Added
 
+- **GPT-6 Luna 訂閱選項**：新增 `openai-codex-luna-6`（`gpt-6-luna`、low）。
+  20 張公開 X 光的小型測試抓到 6/10 張肺炎，漏掉 4 張，其中 2 張未標示複核；
+  這不是臨床準確率。詳見[驗證紀錄](docs/verification-2026-11-30.md)。
 - **GitHub Pages published**：9 月 10 日由 `main` 部署成功，公開 URL 已以
   Edge/Playwright 驗證桌面與手機版、導覽、主控台與版面。網站發布不代表
   百例臨床驗收或新版執行檔完成；仍未建立 release tag。
@@ -111,6 +114,12 @@
 
 ### Fixed
 
+- **影像判讀固定使用 OpenClaw**：匯入 Codex 登入時會加入未指定 runtime 的模型，
+  導致 OpenClaw 自動載入 Codex plugin。現在不論重新匯入或沿用登入，所有
+  `openai/*` 模型都會指定由 OpenClaw 執行。
+- **桌面測試可指定影像類型**：App 預設為心電圖模式，桌面測試原本無法切換，
+  會用心電圖提示詞判讀 X 光。App 與測試工具現在支援 `--modality`；
+  App 遇到不支援的值會停止，不會改用預設模式。
 - **臨床安全：拒絕使用未宣告支援影像的模型**：模型設定的 `input` 沒有 `image`
   或沒有寫 `input` 時，OpenClaw 會丟掉截圖且不報錯。實測純文字模型因此編造
   判讀，並把一張肺炎判為正常、不需複核。只要設定中的主要或備援模型是這種情況，

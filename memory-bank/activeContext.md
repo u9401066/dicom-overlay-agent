@@ -1,5 +1,20 @@
 # Active Context
 
+## 2026-11-30 — GPT-6 Luna subscription and desktop test
+
+- Branch `agent/codex-gpt6-luna-20261130`, based on the hotfix branch. Local
+  tests: 1361 passed, 5 skipped. Added the `openai-codex-luna-6` profile.
+- Luna read a random number from an image in 2 of 2 checks. In 20 public
+  X-rays, it flagged 6 of 10 pneumonia cases. Two of the four misses had no
+  review flag. This does not show clinical accuracy.
+- The desktop test exported 2 of 2 cases with the test viewer. Both were
+  incomplete and lacked all 10 chest X-ray checklist items.
+- Fixed: imported OpenAI models now use OpenClaw, so the Codex plugin no longer
+  loads. The App and desktop test tool now accept `--modality`.
+- Next: fix the missing chest X-ray checklist. Do not remove a finding when a
+  crop cannot assess it; test that change on more cases first. Investigate
+  capture protection error 8 on Windows 10 build 19045.
+
 ## 2026-11-30 — fresh-checkout hotfixes, package updates, real X-ray runs
 
 - Branch `agent/hotfix-install-and-deps-20261130`, based on `65797b6`. Full record:
