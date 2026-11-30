@@ -97,7 +97,16 @@ $dest = Join-Path $OutputRoot "openclaw\node_modules\openclaw"
 New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
 
 Write-Host "[INFO] Staging slim OpenClaw runtime..."
-Copy-Item -LiteralPath $source -Destination $dest -Recurse
+# Source maps are pruned below anyway, but they have the longest names in the
+# package. Copying them first pushes a normal checkout past the Windows
+# 260-character path limit and aborts the build, so never copy them.
+$sourcePath = (Resolve-Path -LiteralPath $source).Path
+& robocopy.exe $sourcePath $dest /E /XF *.map /XJ /COPY:DAT /DCOPY:DAT `
+    /R:5 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
+if ($LASTEXITCODE -ge 8) {
+    throw "Copying the OpenClaw runtime failed (robocopy exit code $LASTEXITCODE)."
+}
+$global:LASTEXITCODE = 0
 
 $packageOnlyDirs = @("docs", "src", "patches", "scripts")
 foreach ($name in $packageOnlyDirs) {

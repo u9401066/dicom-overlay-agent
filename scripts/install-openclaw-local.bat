@@ -50,6 +50,12 @@ if not "%FORCE_OPENCLAW_INSTALL%"=="1" (
     )
 )
 
+call :check_node_toolchain
+if errorlevel 1 (
+    popd
+    exit /b 1
+)
+
 if "%OPENCLAW_NPM_SPEC%"=="" (
     if not exist "openclaw\package-lock.json" (
         echo [ERROR] Missing openclaw\package-lock.json for reproducible npm ci.
@@ -99,6 +105,15 @@ if exist "node\node.exe" if exist "!NPM_CLI_JS!" (
     exit /b !errorlevel!
 )
 call npm %*
+exit /b !errorlevel!
+
+:check_node_toolchain
+if not exist "openclaw\package-lock.json" exit /b 0
+if exist "node\node.exe" (
+    "node\node.exe" scripts\check-node-toolchain.cjs "openclaw\package-lock.json" "!NPM_CLI_JS!"
+    exit /b !errorlevel!
+)
+node scripts\check-node-toolchain.cjs "openclaw\package-lock.json"
 exit /b !errorlevel!
 
 :check_openclaw_version

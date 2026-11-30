@@ -14,7 +14,9 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 
 @pytest.fixture
 def repo_staging_output():
-    output = _REPO_ROOT / "data" / "tmp" / f"pytest-openclaw-stage-{uuid4().hex}"
+    # Keep this no longer than the real ``build\openclaw-runtime`` output. A long
+    # name alone pushes runtime files past the Windows 260-character path limit.
+    output = _REPO_ROOT / "data" / "tmp" / f"stage-{uuid4().hex[:6]}"
     try:
         yield output
     finally:

@@ -54,7 +54,9 @@ for cohort identities and claim boundaries.
 ## Prerequisites
 
 1. Windows 10/11.
-2. Node.js 22+ available in `PATH`.
+2. Node.js 24 LTS (includes npm) available in `PATH`. The pinned OpenClaw accepts
+   `>=22.22.3 <23 || >=24.15.0 <25 || >=25.9.0`, and the lockfile needs npm 7+.
+   `scripts\install-openclaw-local.bat` checks both before installing.
 3. Python virtual environment already prepared:
    - `uv sync --all-extras`
 4. For the current MEETI protocol, a local ChatGPT/Codex subscription sign-in:
