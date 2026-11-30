@@ -134,11 +134,10 @@ async def main() -> None:
                 _print(f"\n[ERROR] {err_msg}")
                 break
 
-        elif ft == "res":
-            if not frame.get("ok"):
-                err = frame.get("error", {})
-                _print(f"\n[RES ERROR] {err.get('code', '?')}: {err.get('message', '?')}")
-                break
+        elif ft == "res" and not frame.get("ok"):
+            err = frame.get("error", {})
+            _print(f"\n[RES ERROR] {err.get('code', '?')}: {err.get('message', '?')}")
+            break
 
     elapsed = time.time() - t0
     _print(f"\n[DONE] elapsed={elapsed:.1f}s")
