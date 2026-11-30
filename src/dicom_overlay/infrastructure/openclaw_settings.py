@@ -129,6 +129,28 @@ def default_provider_profiles() -> list[ProviderProfile]:
             ),
         ),
         ProviderProfile(
+            key="openai-codex-luna-6",
+            label="OpenAI GPT-6 Luna via Codex Subscription",
+            provider_id="openai",
+            provider_type=ProviderType.OPENAI,
+            model="gpt-6-luna",
+            api_key_env="",
+            auth_mode=ProviderAuthMode.CODEX_SUBSCRIPTION,
+            api="openai-chatgpt-responses",
+            input_modalities=("text", "image"),
+            context_window=272_000,
+            max_tokens=128_000,
+            reasoning=True,
+            reasoning_effort="low",
+            agent_runtime="openclaw",
+            notes=(
+                "Lightweight GPT-6 Luna with low reasoning effort through local "
+                "ChatGPT/Codex OAuth allowance. OpenClaw owns image "
+                "interpretation; no Platform API key or Codex agent runtime is "
+                "used."
+            ),
+        ),
+        ProviderProfile(
             key="openai-codex-astra",
             label="OpenAI GPT-6 Astra via Codex Subscription",
             provider_id="openai",

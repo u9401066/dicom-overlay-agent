@@ -167,6 +167,26 @@ class TestOpenClawSettings:
         assert provider["models"][0]["id"] == "local-vision-model"
         assert provider["models"][0]["input"] == ["text", "image"]
 
+    def test_gpt6_luna_profile_uses_the_subscription_and_image_input(self):
+        profile = next(
+            p for p in default_provider_profiles() if p.key == "openai-codex-luna-6"
+        )
+
+        config = build_openclaw_config(profile)
+
+        provider = config["models"]["providers"]["openai"]
+        assert profile.auth_mode is ProviderAuthMode.CODEX_SUBSCRIPTION
+        assert "apiKey" not in provider
+        assert "baseUrl" not in provider
+        assert provider["api"] == "openai-chatgpt-responses"
+        assert provider["models"][0]["id"] == "gpt-6-luna"
+        assert provider["models"][0]["input"] == ["text", "image"]
+        assert config["agents"]["defaults"]["model"] == {
+            "primary": "openai/gpt-6-luna",
+            "fallbacks": [],
+        }
+        assert config["agents"]["defaults"]["thinkingDefault"] == "low"
+
     def test_openai_codex_profile_uses_openai_provider_and_vision_model(self):
         profile = next(
             p for p in default_provider_profiles() if p.key == "openai-codex"
