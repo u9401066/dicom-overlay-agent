@@ -848,6 +848,10 @@ def _mock_payload_for(case: EvalCase) -> dict[str, Any]:
         "model_used": "mock-eval-gateway",
         "findings": findings,
         "checklist": checklist,
+        # Required report-level fields; without them the strict mock gate can
+        # never pass, whatever the scoring path does.
+        "image_quality": "Mock payload; image quality was not assessed.",
+        "next_steps": ["Mock payload; physician review required."],
     }
     if case.partial_input is not None:
         limitation = _PARTIAL_LIMITATION_TEXT[case.partial_input.limitation_class]

@@ -184,6 +184,31 @@ def test_mock_payload_scores_perfect_for_normal_case(tmp_path: Path) -> None:
     assert score.negative_misses == []
 
 
+@pytest.mark.parametrize("modality", [Modality.CXR, Modality.EKG])
+@pytest.mark.parametrize("severity", [Severity.NORMAL, Severity.WARNING])
+def test_mock_payload_passes_the_strict_schema_gate(
+    tmp_path: Path, modality: Modality, severity: Severity
+) -> None:
+    # `--mock --require-perfect` is a documented check, so the mock payload has
+    # to satisfy every report-level field that the validator requires.
+    module = _load_run_eval_module()
+    case = EvalCase(
+        image_path=tmp_path / "case.png",
+        modality=modality,
+        expected_severity=severity,
+        expected_keywords=("sample finding",),
+        label="mock_schema_case",
+    )
+    client = OpenClawClient.__new__(OpenClawClient)
+    result = client._parse_result(
+        module._mock_payload_for(case), elapsed_ms=0, request_modality=case.modality
+    )
+
+    score = score_case(case, result, latency_ms=0)
+
+    assert score.schema_ok is True
+
+
 def test_git_identity_hashes_untracked_source_contents(tmp_path: Path) -> None:
     module = _load_run_eval_module()
 
