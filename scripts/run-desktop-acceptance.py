@@ -276,6 +276,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--per-case-timeout-sec", type=float, default=420.0)
     parser.add_argument("--first-case-timeout-sec", type=float, default=720.0)
     parser.add_argument("--profile-key", default=DEFAULT_PROFILE)
+    parser.add_argument(
+        "--modality",
+        choices=("EKG", "CXR", "CT_BRAIN"),
+        default=None,
+        help="Image type for every case (default: the App default, EKG)",
+    )
     parser.add_argument("--viewer-x", type=int, default=100)
     parser.add_argument("--viewer-y", type=int, default=100)
     parser.add_argument(
@@ -369,6 +375,7 @@ def main(argv: list[str] | None = None) -> int:
                 "--config",
                 str(acceptance_config),
                 "--auto-export",
+                *(["--modality", args.modality] if args.modality else []),
             ],
             cwd=REPO_ROOT,
             env=env,

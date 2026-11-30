@@ -97,6 +97,8 @@ from dicom_overlay.presentation.roi_setup import run_roi_setup
 from dicom_overlay.presentation.settings_dialog import SettingsDialog
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from dicom_overlay.domain.services import VisionAnalyzerService
 
 logger = structlog.get_logger("dicom_overlay")
@@ -527,6 +529,29 @@ async def _start_desktop_runtime(
     return gateway_status
 
 
+def _requested_modality(
+    argv: Sequence[str], supported: Sequence[Modality]
+) -> Modality | None:
+    """Return the ``--modality`` choice, or stop if it cannot be used.
+
+    Falling back to the default would analyze the image with the wrong
+    modality's prompt.
+    """
+    value: str | None = None
+    for index, arg in enumerate(argv):
+        if arg.startswith("--modality="):
+            value = arg.split("=", 1)[1]
+        elif arg == "--modality":
+            value = argv[index + 1] if index + 1 < len(argv) else ""
+    if value is None:
+        return None
+    for modality in supported:
+        if modality.value.casefold() == value.strip().casefold():
+            return modality
+    choices = ", ".join(modality.value for modality in supported)
+    raise SystemExit(f"Unsupported --modality {value!r}; choose one of: {choices}")
+
+
 def main() -> None:
     setup_bootstrap_logging()
 
@@ -746,6 +771,10 @@ def main() -> None:
             "they cannot be selected via the cycle button until added to the enum.",
             _unmapped,
         )
+    requested_modality = _requested_modality(sys.argv[1:], modality_cycle)
+    if requested_modality is not None:
+        modality_index[0] = modality_cycle.index(requested_modality)
+        agent.set_modality(requested_modality)
 
     def _current_review_snapshot() -> ReviewSnapshot | None:
         return agent.displayed_review_snapshot

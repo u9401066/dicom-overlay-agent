@@ -1,8 +1,12 @@
 from __future__ import annotations
 
 import asyncio
+from pathlib import Path
 
-from dicom_overlay.__main__ import _start_desktop_runtime
+import pytest
+
+from dicom_overlay.__main__ import _requested_modality, _start_desktop_runtime
+from dicom_overlay.domain.entities import Modality
 
 
 class _Gateway:
@@ -78,3 +82,31 @@ def test_desktop_runtime_remains_available_without_gateway() -> None:
     assert agent._gateway is None
     assert agent.started is True
     assert mcp.started is True
+
+
+@pytest.mark.parametrize(
+    ("argv", "expected"),
+    [
+        ([], None),
+        (["--auto-export"], None),
+        (["--modality", "CXR"], Modality.CXR),
+        (["--modality=cxr"], Modality.CXR),
+        (["--config", "c.yaml", "--modality", "EKG"], Modality.EKG),
+    ],
+)
+def test_requested_modality_reads_the_command_line(argv, expected) -> None:
+    assert _requested_modality(argv, [Modality.EKG, Modality.CXR]) is expected
+
+
+@pytest.mark.parametrize(
+    "argv", [["--modality"], ["--modality", "MRI"], ["--modality=CT_BRAIN"]]
+)
+def test_requested_modality_never_falls_back_to_the_default(argv) -> None:
+    with pytest.raises(SystemExit, match="Unsupported --modality"):
+        _requested_modality(argv, [Modality.EKG, Modality.CXR])
+
+
+def test_desktop_acceptance_passes_the_modality_to_the_app() -> None:
+    script = Path(__file__).resolve().parents[2] / "scripts/run-desktop-acceptance.py"
+    source = script.read_text(encoding="utf-8")
+    assert '*(["--modality", args.modality] if args.modality else []),' in source
