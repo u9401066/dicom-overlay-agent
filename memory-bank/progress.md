@@ -1,4 +1,13 @@
-# Progress (Updated: 2026-09-24)
+# Progress (Updated: 2026-11-30)
+
+## 2026-11-30 — fresh-checkout hotfixes and package updates
+
+Fixed installation, runtime staging, packaging paths, the mock check, and the
+OpenAI-compatible profile. The Gateway now refuses configured models without image
+input after a text-only model invented X-ray readings. Python advisories went from
+92 to 0. Local tests: 1351 passed, 5 skipped. Reading accuracy, the desktop
+workflow, and the OpenClaw update are still open. See
+`docs/verification-2026-11-30.md`.
 
 ## 2026-10-02 — complete YAML-derived catalogue prepared for Pages
 

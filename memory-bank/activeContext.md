@@ -1,5 +1,27 @@
 # Active Context
 
+## 2026-11-30 — fresh-checkout hotfixes, package updates, real X-ray runs
+
+- Branch `agent/hotfix-install-and-deps-20261130`, based on `65797b6`. Full record:
+  `docs/verification-2026-11-30.md`. Final local tests: 1351 passed, 5 skipped.
+- Clinical safety: OpenClaw drops the image without an error when a model's config
+  entry lacks image input, including when `input` is missing. A real text-only
+  model invented readings and called a pneumonia normal with no review flag. The
+  Gateway now refuses to start when a configured primary or fallback model has this
+  problem. Built-in models without a config entry are not checked. "Vision OK" is
+  not proof: the test sends a 1x1 image and does not check the answer.
+- Also fixed: the OpenAI-compatible profile, interrupted staging, the Node/npm
+  check, the 260-character path failure, and the mock schema fields.
+- Python advisories: 92 to 0 (Pillow 13.0.0 or newer). OpenClaw was not updated: its
+  vulnerable dependencies are pinned in its shrinkwrap, and no tested version was
+  clean. The binary release block still applies.
+- Real data: 20 public X-rays passed the mock pipeline checks. This does not measure
+  accuracy. With image input declared, the real Gateway run recorded an error for
+  both cases because the endpoint could not read images.
+- Next: run with a model that can read images; make the vision test check a random
+  value in the image; fix the Azure and Copilot BYOK profiles; stop tracking
+  `openclaw-home/memory/main.sqlite`; plan the OpenClaw update separately.
+
 ## 2026-10-02 — generated clinical website catalogue (MVP manual files)
 
 - User refined requirement6: keep manual YAML maintenance; no administration

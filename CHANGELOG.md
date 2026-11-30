@@ -111,6 +111,20 @@
 
 ### Fixed
 
+- **臨床安全：拒絕使用未宣告支援影像的模型**：模型設定的 `input` 沒有 `image`
+  或沒有寫 `input` 時，OpenClaw 會丟掉截圖且不報錯。實測純文字模型因此編造
+  判讀，並把一張肺炎判為正常、不需複核。只要設定中的主要或備援模型是這種情況，
+  Gateway 就會拒絕啟動。沒有寫在設定中的內建模型不在檢查範圍內。詳見
+  [2026-11-30 驗證紀錄](docs/verification-2026-11-30.md)。
+- **OpenAI-compatible endpoint 可以使用**：原本產生的設定會被 OpenClaw 拒絕；
+  現在會宣告模型及 `text`、`image` 輸入。
+- **OpenClaw 安裝**：執行 `npm ci` 前會檢查 Node.js 與 npm 版本。清理時若檔案被
+  占用會重試；清理中斷後，下次會從已完成的副本繼續，不會再每次都失敗。
+- **Windows 路徑過長**：準備 OpenClaw runtime 時不再複製 `.map` 檔，避免一般
+  checkout 因超過 260 字元的路徑限制而無法打包。
+- **Mock 評估**：補上必填的 `image_quality` 與 `next_steps`，
+  `run-eval.py --mock --require-perfect` 可以通過。Mock 分數不代表準確率。
+
 - **Gateway ownership 與 bbox audit 同路徑**：App-managed Gateway 原子寫入
   secret-free `ownership.json`，綁定 PID、port、token/launch-owner digest 與
   canonical absolute bbox audit path；只有完整匹配才 reuse，未知 listener 不接管、
@@ -159,6 +173,10 @@
 - **config 字串防呆**：`checklist_keys`/`aliases` 單一字串不再被逐字元拆解
 
 ### Changed
+
+- **Python 套件更新**：更新 `uv.lock` 中的所有套件，並將 Pillow 最低版本提高到
+  13.0.0。`pip-audit` 找到的已知弱點由 92 個（其中 Pillow 60 個）降為 0 個。
+  OpenClaw 維持 2026.7.1-2；其相依套件的弱點仍待另行升級，二進位發布限制不變。
 
 - **2026-09-02 真實 App 負面證據**：frozen critical 首例的三次 Luna subscription
   桌面嘗試分別耗時 139.4/61.673/153.398 秒，記錄 74,786/37,811/87,694 total
