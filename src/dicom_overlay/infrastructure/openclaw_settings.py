@@ -201,6 +201,11 @@ def default_provider_profiles() -> list[ProviderProfile]:
             model="YOUR-MODEL-NAME",
             api_key_env="CUSTOM_API_KEY",
             base_url="http://localhost:11434/v1",
+            # OpenClaw rejects custom providers without a declared model. Image
+            # input must stay declared: the screenshot then reaches the endpoint,
+            # and a text-only model fails instead of answering without seeing it.
+            api="openai-completions",
+            input_modalities=("text", "image"),
         ),
         ProviderProfile(
             key="github-copilot-byok",
@@ -334,6 +339,49 @@ def build_openclaw_config(
         "tools": build_analysis_tool_policy(["dicom_bbox_validate"]),
     }
     return config
+
+
+def models_without_image_input(config: dict[str, Any]) -> list[str]:
+    """Return configured analysis models whose own entry lacks image input.
+
+    OpenClaw silently drops the screenshot for these models, and a missing
+    ``input`` also means text-only. The model then reports findings for an image
+    it never received, without any error. Bundled models that have no entry here
+    use OpenClaw's own catalogue, so this function cannot check them.
+    """
+    agents = config.get("agents")
+    defaults = agents.get("defaults") if isinstance(agents, dict) else None
+    selected = defaults.get("model") if isinstance(defaults, dict) else None
+    refs: list[object] = []
+    if isinstance(selected, dict):
+        refs.append(selected.get("primary"))
+        fallbacks = selected.get("fallbacks")
+        if isinstance(fallbacks, list):
+            refs.extend(fallbacks)
+    else:
+        refs.append(selected)
+
+    models = config.get("models")
+    providers = models.get("providers") if isinstance(models, dict) else None
+    if not isinstance(providers, dict):
+        return []
+
+    blocked: list[str] = []
+    for ref in refs:
+        if not isinstance(ref, str):
+            continue
+        provider_id, _, model_id = ref.partition("/")
+        provider = providers.get(provider_id)
+        entries = provider.get("models") if isinstance(provider, dict) else None
+        if not isinstance(entries, list):
+            continue
+        for entry in entries:
+            if not isinstance(entry, dict) or entry.get("id") != model_id:
+                continue
+            declared = entry.get("input")
+            if not isinstance(declared, list) or "image" not in declared:
+                blocked.append(ref)
+    return list(dict.fromkeys(blocked))
 
 
 def derive_openclaw_timeout_budget(inference_timeout_sec: int) -> tuple[int, int]:

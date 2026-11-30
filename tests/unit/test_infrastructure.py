@@ -7,6 +7,7 @@ import logging
 import os
 import subprocess
 import sys
+from dataclasses import replace
 from io import BytesIO
 from pathlib import Path
 
@@ -41,6 +42,7 @@ from dicom_overlay.infrastructure.openclaw_settings import (
     build_openclaw_config,
     default_provider_profiles,
     merge_openclaw_config,
+    models_without_image_input,
 )
 from dicom_overlay.infrastructure.region_mapper import RegionMapper
 from dicom_overlay.infrastructure.screen_monitor import ScreenMonitor
@@ -145,6 +147,25 @@ class TestOpenClawSettings:
         openrouter = next(p for p in profiles if p.key == "openrouter")
         assert openrouter.model == "minimax/minimax-m3"
         assert openrouter.model_ref == "openrouter/minimax/minimax-m3"
+
+    def test_openai_compatible_profile_declares_an_image_model(self):
+        # OpenClaw rejects a custom provider that declares no models, so the
+        # Gateway could not start with this Settings option.
+        profile = replace(
+            next(
+                p for p in default_provider_profiles() if p.key == "openai-compatible"
+            ),
+            model="local-vision-model",
+            base_url="http://127.0.0.1:8000/v1",
+        )
+
+        config = build_openclaw_config(profile)
+
+        provider = config["models"]["providers"]["custom"]
+        assert provider["api"] == "openai-completions"
+        assert provider["baseUrl"] == "http://127.0.0.1:8000/v1"
+        assert provider["models"][0]["id"] == "local-vision-model"
+        assert provider["models"][0]["input"] == ["text", "image"]
 
     def test_openai_codex_profile_uses_openai_provider_and_vision_model(self):
         profile = next(
@@ -728,6 +749,57 @@ class TestOpenClawRuntimeCompatibility:
                 "fetch": {"enabled": False},
             },
         }
+
+    @pytest.mark.parametrize("declared_input", [["text"], [], None])
+    @pytest.mark.parametrize("role", ["primary", "fallback"])
+    def test_gateway_manager_refuses_models_that_would_never_see_the_image(
+        self, monkeypatch, tmp_path, declared_input, role
+    ):
+        # Reproduced with a real text-only endpoint: OpenClaw dropped the image,
+        # a normal X-ray got invented findings and a pneumonia was read as normal.
+        monkeypatch.delenv("OPENCLAW_GATEWAY_TOKEN", raising=False)
+        vision = {"id": "vision", "name": "vision", "input": ["text", "image"]}
+        blind = {"id": "/models/blind.gguf", "name": "blind"}
+        if declared_input is not None:
+            blind["input"] = declared_input
+        blind_ref = "custom//models/blind.gguf"
+        config = {
+            "models": {"providers": {"custom": {"models": [vision, blind]}}},
+            "agents": {
+                "defaults": {
+                    "model": (
+                        {"primary": blind_ref, "fallbacks": []}
+                        if role == "primary"
+                        else {"primary": "custom/vision", "fallbacks": [blind_ref]}
+                    )
+                }
+            },
+        }
+        config_path = tmp_path / "openclaw" / "openclaw.json"
+        config_path.parent.mkdir(parents=True)
+        original = json.dumps(config)
+        config_path.write_text(original, encoding="utf-8")
+
+        with pytest.raises(RuntimeError, match="do not declare image input") as error:
+            GatewayManager(repo_root=tmp_path)._ensure_openclaw_config()
+
+        assert blind_ref in str(error.value)
+        assert "custom/vision" not in str(error.value)
+        assert config_path.read_text(encoding="utf-8") == original
+
+    def test_every_built_in_profile_passes_the_image_input_check(self):
+        for profile in default_provider_profiles():
+            assert models_without_image_input(build_openclaw_config(profile)) == []
+
+    def test_image_input_check_accepts_a_plain_model_reference(self):
+        config = {
+            "models": {
+                "providers": {"custom": {"models": [{"id": "m", "input": ["text"]}]}}
+            },
+            "agents": {"defaults": {"model": "custom/m"}},
+        }
+        assert models_without_image_input(config) == ["custom/m"]
+        assert models_without_image_input({}) == []
 
     def test_gateway_manager_preloads_subscription_openai_provider(
         self, monkeypatch, tmp_path

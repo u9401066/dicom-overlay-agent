@@ -38,6 +38,7 @@ from dicom_overlay.infrastructure.openclaw_settings import (
     build_openclaw_config,
     default_provider_profiles,
     derive_openclaw_timeout_budget,
+    models_without_image_input,
 )
 
 logger = structlog.get_logger(__name__)
@@ -512,6 +513,16 @@ class GatewayManager:
             )
             if isinstance(provider, dict):
                 provider.setdefault("timeoutSeconds", provider_timeout_sec)
+
+        text_only_models = models_without_image_input(payload)
+        if text_only_models:
+            raise RuntimeError(
+                "Refusing to start: these models do not declare image input, so "
+                "OpenClaw would drop the screenshot and they could invent "
+                f"findings: {', '.join(text_only_models)}. Choose a vision model "
+                'and set its "input" to ["text", "image"] in '
+                f"{config_path}"
+            )
 
         plugin_path = (self._repo_root / _DST_PLUGINS / _HARNESS_PLUGIN).resolve()
         plugins = payload.setdefault("plugins", {})
